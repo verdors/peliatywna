@@ -1,0 +1,3396 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test do nauki</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    margin: 0;
+    padding: 16px;
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.08);
+    padding: 20px;
+  }
+  h1 {
+    margin: 0 0 12px;
+    font-size: 22px;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 14px;
+    color: #444;
+    margin-bottom: 14px;
+  }
+  .pill {
+    background: #eee;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .question {
+    font-size: 22px;
+    line-height: 1.4;
+    margin: 14px 0 16px;
+  }
+  .answer {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 12px 14px;
+    margin: 10px 0;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    background: white;
+    cursor: pointer;
+    font-size: 17px;
+  }
+  .answer.correct {
+    background: #c8f7c5;
+    border-color: #7fd27a;
+  }
+  .answer.wrong {
+    background: #f7c5c5;
+    border-color: #e07a7a;
+  }
+  .answer:disabled {
+    opacity: 0.98;
+    cursor: default;
+  }
+  .feedback {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f7f7f7;
+    font-size: 16px;
+    line-height: 1.5;
+    display: none;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .controls button {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    background: #f7f7f7;
+    cursor: pointer;
+    font-size: 15px;
+  }
+  .small {
+    font-size: 12px;
+    color: #666;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Test do nauki – 313 pytań</h1>
+
+  <div class="meta">
+    <div><strong>Pytanie:</strong> <span id="qnum">-</span>/<span id="qtotal">-</span></div>
+    <div><strong>Dobre:</strong> <span id="score">0</span></div>
+    <div><strong>%:</strong> <span id="pct" class="pill">0%</span></div>
+    <div><strong>Tryb:</strong> nauka z natychmiastową poprawną odpowiedzią</div>
+  </div>
+
+  <div id="question" class="question"></div>
+  <div id="answers"></div>
+  <div id="feedback" class="feedback"></div>
+
+  <div class="controls">
+    <button onclick="nextQuestion()">Następne pytanie</button>
+    <button onclick="prevQuestion()">Poprzednie pytanie</button>
+    <button onclick="showCorrect()">Pokaż poprawną</button>
+    <button onclick="resetQuiz()">Reset (nowa losowa kolejność)</button>
+  </div>
+
+  <p class="small">Skróty: 1/2/3 = odpowiedź, Enter = następne, Spacja = pokaż poprawną</p>
+</div>
+
+<script>
+const questions = [
+  {
+    "num": 1,
+    "q": "Czym jest jakość życia w kontekście opieki paliatywnej?",
+    "a": [
+      "Długością życia pacjenta",
+      "Subiektywnym odczuciem dobrostanu fizycznego, psychicznego i społecznego",
+      "Brakiem dolegliwości bólowych"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 2,
+    "q": "Który z poniższych celów jest nadrzędny w opiece paliatywnej?",
+    "a": [
+      "Wydłużenie życia za wszelką cenę",
+      "Poprawa jakości życia chorego i jego rodziny",
+      "Stosowanie inwazyjnych procedur diagnostycznych"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 3,
+    "q": "Najczęstszą przyczyną obniżonej jakości życia u pacjentów paliatywnych jest:",
+    "a": [
+      "Nudności",
+      "Bezsenność",
+      "Ból przewlekły"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 4,
+    "q": "W jaki sposób pielęgniarka może najlepiej wpłynąć na poprawę jakości życia pacjenta?",
+    "a": [
+      "Zapewniając skuteczną kontrolę objawów",
+      "Zachęcając do zwiększenia aktywności fizycznej",
+      "Minimalizując kontakty z rodziną"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 5,
+    "q": "Który z elementów NIE wchodzi w skład holistycznego podejścia do jakości życia?",
+    "a": [
+      "Aspekt duchowy",
+      "Aspekt emocjonalny",
+      "Ocena ryzyka nowotworowego"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 6,
+    "q": "Co oznacza termin \"total pain\" (ból totalny)?",
+    "a": [
+      "Ból o najwyższym natężeniu",
+      "Ból mający komponent fizyczny, psychiczny, duchowy i społeczny",
+      "Ból oporny na leczenie farmakologiczne"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 7,
+    "q": "Który z poniższych objawów psychicznych najbardziej wpływa na obniżenie jakości życia?",
+    "a": [
+      "Depresja",
+      "Lęk",
+      "Nadzieja"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 8,
+    "q": "Co jest kluczowe w komunikacji z pacjentem w opiece paliatywnej?",
+    "a": [
+      "Unikanie trudnych tematów",
+      "Otwartość, empatia i szacunek",
+      "Udzielanie tylko technicznych informacji"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 9,
+    "q": "Rodzina pacjenta w opiece paliatywnej:",
+    "a": [
+      "Jest biernym obserwatorem",
+      "Nie powinna brać udziału w planowaniu opieki",
+      "Jest integralną częścią procesu opieki"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 10,
+    "q": "Jakie znaczenie ma duchowość w kontekście jakości życia?",
+    "a": [
+      "Może pomóc pacjentowi odnaleźć sens i pokój",
+      "Nie ma wpływu na stan chorego",
+      "Dotyczy tylko osób religijnych"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 11,
+    "q": "Które podejście terapeutyczne najbardziej wspiera jakość życia w opiece paliatywnej?",
+    "a": [
+      "Podejście interdyscyplinarne",
+      "Farmakoterapia monomodularna",
+      "Opieka wyłącznie lekarska"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 12,
+    "q": "Kiedy należy rozpocząć działania mające na celu poprawę jakości życia?",
+    "a": [
+      "W terminalnym stadium choroby",
+      "Już w momencie rozpoznania choroby nieuleczalnej",
+      "Dopiero po wyczerpaniu leczenia przyczynowego"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 13,
+    "q": "Ocena jakości życia u pacjenta paliatywnego powinna być:",
+    "a": [
+      "Sporadyczna",
+      "Systematyczna i zindywidualizowana",
+      "Opierająca się wyłącznie na skali bólu"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 14,
+    "q": "Który z poniższych objawów somatycznych często obniża jakość życia?",
+    "a": [
+      "Duszność",
+      "Rumień",
+      "Hipoglikemia"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 15,
+    "q": "Które z działań pielęgniarskich jest niezbędne dla poprawy jakości życia?",
+    "a": [
+      "Ustalanie diagnozy medycznej",
+      "Przeprowadzanie procedur chirurgicznych",
+      "Reagowanie na potrzeby pacjenta w wymiarze fizycznym i emocjonalnym"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 16,
+    "q": "Jakość życia w opiece paliatywnej obejmuje również:",
+    "a": [
+      "Wskaźniki laboratoryjne",
+      "Tylko parametry kliniczne",
+      "Poczucie sensu, relacje społeczne i komfort"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 17,
+    "q": "W jakim celu używa się skal oceny jakości życia?",
+    "a": [
+      "Do przewidywania zgonu",
+      "Do planowania indywidualnej opieki i interwencji",
+      "Do oceny skuteczności terapii nowotworowej"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 18,
+    "q": "Który z wymienionych czynników może poprawić jakość życia pacjenta paliatywnego?",
+    "a": [
+      "Częste hospitalizacje",
+      "Dostęp do opieki domowej i hospicyjnej",
+      "Intensywna chemioterapia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 19,
+    "q": "Co w największym stopniu decyduje o odczuwanej przez pacjenta jakości życia?",
+    "a": [
+      "Jego subiektywna ocena sytuacji i potrzeb",
+      "Wyniki badań obrazowych",
+      "Liczba konsultacji specjalistycznych"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 20,
+    "q": "W opiece paliatywnej jakość życia oznacza:",
+    "a": [
+      "Stan zdrowia umożliwiający powrót do pracy",
+      "Wyłącznie brak dolegliwości",
+      "Możliwość przeżywania ostatniego etapu życia z godnością"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 21,
+    "q": "Głównym celem komunikacji w opiece paliatywnej jest:",
+    "a": [
+      "Zachęcenie pacjenta do agresywnego leczenia",
+      "Wspieranie chorego i jego bliskich w procesie godzenia się z chorobą",
+      "Ograniczenie ilości informacji przekazywanych pacjentowi"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 22,
+    "q": "Jak najlepiej rozpocząć rozmowę o pogarszającym się stanie zdrowia pacjenta?",
+    "a": [
+      "„Muszę przekazać złe wiadomości”",
+      "„Chciałbym porozmawiać o tym, co dalej, bo widzę, że stan zdrowia pana/pani się zmienia”",
+      "„Nie wygląda to dobrze, proszę się przygotować”"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 23,
+    "q": "W komunikacji z pacjentem u kresu życia należy unikać:",
+    "a": [
+      "Fałszywego pocieszania i zaprzeczania rzeczywistości",
+      "Ciszy i milczenia",
+      "Mówienia o uczuciach"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 24,
+    "q": "Co oznacza obecność pielęgniarki przy umierającym pacjencie?",
+    "a": [
+      "Przede wszystkim wykonywanie zabiegów pielęgnacyjnych",
+      "Gotowość do bycia, słuchania i reagowania na potrzeby emocjonalne",
+      "Szybkie opuszczenie sali, by nie przeszkadzać"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 25,
+    "q": "Jak pielęgniarka powinna reagować na lęk pacjenta przed śmiercią?",
+    "a": [
+      "Zmienić temat",
+      "Być otwarta na rozmowę, wysłuchać i okazać empatię",
+      "Zapewniać, że nie ma się czego bać"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 26,
+    "q": "Co jest przykładem empatycznego stwierdzenia wobec chorego w terminalnym stanie?",
+    "a": [
+      "„Trzeba być silnym”",
+      "„Widzę, że to dla pana trudne – jestem przy panu”",
+      "„Nie wolno się poddawać”"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 27,
+    "q": "Wobec rodziny pacjenta, która wyraża złość i żal, pielęgniarka powinna:",
+    "a": [
+      "Wysłuchać, nie oceniać, rozpoznać emocje i próbować je zrozumieć",
+      "Wyjść i pozostawić ich samych",
+      "Skierować rodzinę do lekarza"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 28,
+    "q": "Jak najlepiej odpowiedzieć, gdy pacjent pyta „Czy umrę?”",
+    "a": [
+      "„Nie wiem, nie myślmy o tym”",
+      "„Niech się pan nie martwi”",
+      "„To trudne pytanie. Chce pan porozmawiać o tym, co się dzieje?”"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 29,
+    "q": "Czym jest nadzieja w opiece paliatywnej?",
+    "a": [
+      "Przekonaniem, że można całkowicie wyzdrowieć",
+      "Pragnieniem ulgi w cierpieniu i obecności drugiego człowieka",
+      "Wiarą w cudowną interwencję medyczną"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 30,
+    "q": "W sytuacji milczenia pacjenta w stanie terminalnym:",
+    "a": [
+      "Należy być obecnym i szanować ciszę",
+      "Zmuszać do rozmowy",
+      "Uznać, że pacjent nie potrzebuje wsparcia"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 31,
+    "q": "Co może pomóc w komunikacji z rodziną tuż po śmierci chorego?",
+    "a": [
+      "Unikanie rozmowy",
+      "Milcząca obecność, krótkie wyrażenie współczucia, gotowość do wysłuchania",
+      "Przekazanie informacji o wypisie"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 32,
+    "q": "W rozmowie o śmierci najważniejsze jest:",
+    "a": [
+      "Utrzymanie dystansu emocjonalnego",
+      "Skracanie rozmowy",
+      "Otwartość, szczerość i dostosowanie komunikatu do potrzeb pacjenta"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 33,
+    "q": "W jakim celu stosuje się komunikację niewerbalną u pacjentów z afazją lub osłabieniem?",
+    "a": [
+      "Głównie dla formalności",
+      "Dla okazania obecności, troski i ułatwienia kontaktu",
+      "Nie ma to większego znaczenia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 34,
+    "q": "Jak reagować, gdy pacjent zaczyna płakać w rozmowie?",
+    "a": [
+      "Przerwać rozmowę",
+      "Zmienić temat",
+      "Pozwolić na płacz, być obecnym, jeśli to możliwe – delikatnie dotknąć dłoni"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 35,
+    "q": "W komunikacji z rodziną w okresie przedśmiertnym ważne jest:",
+    "a": [
+      "Udawanie, że nic się nie dzieje",
+      "Unikanie rozmów o śmierci",
+      "Rzetelna informacja, uważność na potrzeby emocjonalne i gotowość do rozmowy"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 36,
+    "q": "Kiedy najlepiej rozpocząć rozmowę o opiece u kresu życia?",
+    "a": [
+      "Gdy pacjent jest nieprzytomny",
+      "Gdy pojawią się nieodwracalne objawy i pacjent jest zdolny do rozmowy",
+      "Po decyzji lekarza"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 37,
+    "q": "Co jest przykładem komunikatu zamkniętego?",
+    "a": [
+      "„Czy boli pana?”",
+      "„Proszę opisać, co pan czuje”",
+      "„Jak mogę panu pomóc?”"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 38,
+    "q": "Kiedy rodzina chorego mówi: „Nie mówcie mu prawdy, on się załamie”, pielęgniarka powinna:",
+    "a": [
+      "Obiecać, że nic nie powie",
+      "Zignorować prośbę",
+      "Uświadomić rodzinie wagę prawa pacjenta do informacji i zachęcić do rozmowy wspólnej"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 39,
+    "q": "Jak pomóc pacjentowi wyrazić potrzeby duchowe?",
+    "a": [
+      "Nie poruszać tematu",
+      "Zapytać otwarcie, np. „Czy chciałby pan porozmawiać o sprawach duchowych?”",
+      "Odesłać do księdza bez pytania"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 40,
+    "q": "Co oznacza „bycie obok” w opiece paliatywnej?",
+    "a": [
+      "Czekanie na wezwanie",
+      "Obecność, otwartość, cicha uważność i gotowość do odpowiedzi na potrzeby chorego",
+      "Unikanie trudnych rozmów"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 41,
+    "q": "Co oznacza pojęcie \"jakość życia\" w opiece paliatywnej?",
+    "a": [
+      "Czas przeżycia chorego",
+      "Subiektywne poczucie dobrostanu fizycznego, psychicznego, społecznego i duchowego",
+      "Wskaźnik liczby hospitalizacji w ostatnim miesiącu życia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 42,
+    "q": "Głównym celem opieki paliatywnej jest:",
+    "a": [
+      "Wydłużenie życia za wszelką cenę",
+      "Poprawa jakości życia pacjenta i jego rodziny",
+      "Ograniczenie kosztów leczenia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 43,
+    "q": "Który z poniższych objawów ma największy wpływ na jakość życia pacjenta paliatywnego?",
+    "a": [
+      "Hipertermia",
+      "Ból przewlekły",
+      "Bradykardia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 44,
+    "q": "W kontekście opieki paliatywnej, holistyczne podejście oznacza:",
+    "a": [
+      "Skupienie się tylko na objawach somatycznych",
+      "Uwzględnianie aspektów fizycznych, psychicznych, duchowych i społecznych",
+      "Podawanie środków przeciwbólowych"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 45,
+    "q": "Który z poniższych czynników nie jest bezpośrednio związany z oceną jakości życia pacjenta?",
+    "a": [
+      "Wiek pacjenta",
+      "Nasilenie objawów",
+      "Możliwość samodzielnego jedzenia"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 46,
+    "q": "Skala Edmonton Symptom Assessment System (ESAS) służy do:",
+    "a": [
+      "Oceny objawów wpływających na jakość życia",
+      "Pomiaru wydolności serca",
+      "Oceny poziomu depresji"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 47,
+    "q": "Najlepszym sposobem na ocenę jakości życia pacjenta paliatywnego jest:",
+    "a": [
+      "Badanie laboratoryjne",
+      "Rozmowa z pacjentem z użyciem skal oceny",
+      "Konsultacja z rodziną"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 48,
+    "q": "Poczucie sensu życia u pacjenta paliatywnego najczęściej wiąże się z:",
+    "a": [
+      "Wartością ekonomiczną jego osoby",
+      "Relacjami z bliskimi i duchowością",
+      "Liczbą procedur medycznych"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 49,
+    "q": "Który z poniższych objawów może najbardziej obniżać jakość życia chorego onkologicznego?",
+    "a": [
+      "Tachykardia",
+      "Duszność",
+      "Hipotonia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 50,
+    "q": "Najważniejsze w leczeniu bólu w opiece paliatywnej jest:",
+    "a": [
+      "Podawanie NLPZ raz dziennie",
+      "Regularne podawanie leków zgodnie z drabiną analgetyczną WHO",
+      "Unikanie opioidów"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 51,
+    "q": "Zespół terapeutyczny w opiece paliatywnej powinien uwzględniać:",
+    "a": [
+      "Tylko lekarza i pielęgniarkę",
+      "Lekarza, pielęgniarkę, psychologa, duchownego i pracownika socjalnego",
+      "Tylko psychologa i kapelana"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 52,
+    "q": "Komunikacja z pacjentem w opiece paliatywnej powinna być:",
+    "a": [
+      "Ograniczona do informacji medycznych",
+      "Otwartą, empatyczną i dostosowaną do jego możliwości percepcyjnych",
+      "Tylko za pośrednictwem rodziny"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 53,
+    "q": "Dla pacjenta paliatywnego możliwość decydowania o sobie:",
+    "a": [
+      "Nie ma znaczenia",
+      "Jest istotna dla poczucia godności i jakości życia",
+      "Powinna być ograniczona przez personel"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 54,
+    "q": "Kiedy pacjent przestaje odczuwać sens życia, może to prowadzić do:",
+    "a": [
+      "Poprawy łaknienia",
+      "Obniżenia nastroju i depresji",
+      "Spadku temperatury ciała"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 55,
+    "q": "Rola pielęgniarki w poprawie jakości życia obejmuje:",
+    "a": [
+      "Tylko podanie leków",
+      "Sprzątanie sali chorych",
+      "Monitorowanie objawów, rozmowę i wsparcie emocjonalne"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 56,
+    "q": "Prawidłowe podejście do chorego, który wyraża lęk przed śmiercią, to:",
+    "a": [
+      "Wysłuchanie i udzielenie wsparcia emocjonalnego",
+      "Przekierowanie rozmowy na inny temat",
+      "Zignorowanie objawu"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 57,
+    "q": "Kiedy pacjent zgłasza ból, ale nie widać przyczyny w badaniach, należy:",
+    "a": [
+      "Traktować objaw poważnie i wdrożyć leczenie przeciwbólowe",
+      "Uznać, że pacjent przesadza",
+      "Odroczyć leczenie do momentu potwierdzenia bólu"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 58,
+    "q": "Wspieranie duchowe w opiece paliatywnej:",
+    "a": [
+      "Ogranicza się do udzielenia sakramentów",
+      "Może być codziennym elementem opieki pielęgniarskiej",
+      "Jest obowiązkiem wyłącznie duchownego"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 59,
+    "q": "Największym zagrożeniem dla jakości życia w terminalnej fazie choroby jest:",
+    "a": [
+      "Częsta zmiana pościeli",
+      "Nieprawidłowa kontrola objawów i izolacja społeczna",
+      "Częste konsultacje specjalistyczne"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 60,
+    "q": "Rodzina chorego w opiece paliatywnej:",
+    "a": [
+      "Jest źródłem konfliktów",
+      "Nie powinna uczestniczyć w opiece",
+      "Jest ważnym partnerem w trosce o jakość życia chorego"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 61,
+    "q": "Która z poniższych chorób metabolicznych może kwalifikować dziecko do opieki paliatywnej?",
+    "a": [
+      "Fenyloketonuria",
+      "Mukopolisacharydoza typu I",
+      "Cukrzyca typu 1"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 62,
+    "q": "Dziecko z nieuleczalnym nowotworem z przerzutami do wielu narządów:",
+    "a": [
+      "Nie kwalifikuje się do opieki paliatywnej, jeśli otrzymuje chemioterapię",
+      "Kwalifikuje się tylko po zakończeniu leczenia onkologicznego",
+      "Może być objęte opieką paliatywną niezależnie od trwającego leczenia"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 63,
+    "q": "Opieka paliatywna przysługuje dzieciom z ciężką postacią mózgowego porażenia dziecięcego, gdy:",
+    "a": [
+      "Choroba powoduje głęboką niepełnosprawność i zależność od innych",
+      "Dziecko uczęszcza do przedszkola",
+      "Nie występują zaburzenia połykania"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 64,
+    "q": "Chorobą genetyczną, kwalifikującą do opieki paliatywnej u dzieci, jest:",
+    "a": [
+      "Zespół Downa",
+      "Zespół Edwardsa",
+      "Zespół Turnera"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 65,
+    "q": "Dziecko z ciężką niewydolnością oddechową związaną z przewlekłą chorobą nerwowo-mięśniową:",
+    "a": [
+      "Kwalifikuje się do opieki paliatywnej",
+      "Nie kwalifikuje się, jeśli nie ma tlenoterapii",
+      "Kwalifikuje się tylko przy współistniejącej astmie"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 66,
+    "q": "Które dziecko z chorobą serca kwalifikuje się do opieki paliatywnej?",
+    "a": [
+      "Z niewielką ubytkową wadą przegrody",
+      "Z ciężką, nieoperacyjną wadą serca powodującą niewydolność",
+      "Po skutecznym leczeniu kardiochirurgicznym"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 67,
+    "q": "Które z poniższych wskazań NIE jest podstawą do objęcia dziecka opieką paliatywną?",
+    "a": [
+      "Zespół Leigha",
+      "Dziecko z ostrą infekcją dróg oddechowych",
+      "Dziecko w stanie wegetatywnym po urazie"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 68,
+    "q": "Która z chorób nerwowo-mięśniowych kwalifikuje dziecko do opieki paliatywnej?",
+    "a": [
+      "Miastenia gravis",
+      "Dystrofia mięśniowa Duchenne’a w zaawansowanym stadium",
+      "Łagodna postać miopatii wrodzonej"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 69,
+    "q": "Dziecko z encefalopatią hipoksyczno-niedokrwienną w ciężkim stanie funkcjonalnym:",
+    "a": [
+      "Może być objęte opieką paliatywną",
+      "Nie kwalifikuje się do opieki paliatywnej",
+      "Kwalifikuje się tylko do rehabilitacji neurologicznej"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 70,
+    "q": "Wrodzone, letalne wady układu kostnego są:",
+    "a": [
+      "Przeciwwskazaniem do opieki paliatywnej",
+      "Wskazaniem do objęcia opieką paliatywną",
+      "Zawsze leczone operacyjnie"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 71,
+    "q": "Wrodzone wady mózgowia (np. holoprozencefalia) w ciężkiej postaci:",
+    "a": [
+      "Nie są uwzględniane w opiece paliatywnej",
+      "Są wskazaniem do opieki paliatywnej",
+      "Wymagają jedynie leczenia neurologicznego"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 72,
+    "q": "Które dziecko z mukowiscydozą kwalifikuje się do opieki paliatywnej?",
+    "a": [
+      "Ze sporadycznymi infekcjami",
+      "W stadium zaawansowanej niewydolności oddechowej",
+      "Z dobrze kontrolowanym przebiegiem"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 73,
+    "q": "Dziecko z ciężką padaczką lekooporną, wieloletnią, z powikłaniami:",
+    "a": [
+      "Może zostać objęte opieką paliatywną",
+      "Nie kwalifikuje się, jeśli nie ma choroby genetycznej",
+      "Nie wymaga opieki paliatywnej"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 74,
+    "q": "Dziecko ze skrajnym wcześniactwem i nieodwracalnym uszkodzeniem OUN:",
+    "a": [
+      "Może zostać zakwalifikowane do opieki paliatywnej",
+      "Kwalifikuje się dopiero po ukończeniu roku życia",
+      "Kwalifikuje się tylko do opieki neonatologicznej"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 75,
+    "q": "Choroba Battena u dziecka jest:",
+    "a": [
+      "Chorobą uleczalną",
+      "Wskazaniem do opieki paliatywnej",
+      "Przeciwwskazaniem do leczenia objawowego"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 76,
+    "q": "Zespoły dysmorficzne o letalnym przebiegu:",
+    "a": [
+      "Nie są wskazaniem do opieki paliatywnej",
+      "Są wskazaniem, jeśli prowadzą do niewydolności wielonarządowej",
+      "Kwalifikują się tylko do opieki psychiatrycznej"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 77,
+    "q": "Choroby spichrzeniowe (np. choroba Niemanna-Picka) w zaawansowanej fazie:",
+    "a": [
+      "Są objęte opieką paliatywną",
+      "Są całkowicie wyleczalne",
+      "Wymagają jedynie leczenia dietetycznego"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 78,
+    "q": "Zespół Retta w zaawansowanym stadium może być wskazaniem do opieki paliatywnej, gdy:",
+    "a": [
+      "Występują tylko zaburzenia mowy",
+      "Pojawi się ciężka niewydolność oddechowa i odżywiania",
+      "Dziecko uczęszcza do szkoły"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 79,
+    "q": "Dziecko z trwałym uszkodzeniem OUN po zatrzymaniu krążenia:",
+    "a": [
+      "Może zostać objęte opieką paliatywną",
+      "Wymaga wyłącznie leczenia rehabilitacyjnego",
+      "Nie kwalifikuje się do żadnej formy opieki"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 80,
+    "q": "Choroby mitochondrialne u dzieci w przebiegu postępującym i ciężkim:",
+    "a": [
+      "Nie są ujęte w opiece paliatywnej",
+      "Wskazują na potrzebę leczenia intensywnego",
+      "Są wskazaniem do opieki paliatywnej"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 81,
+    "q": "Która z poniższych zasad etycznych oznacza działanie w najlepszym interesie pacjenta?",
+    "a": [
+      "Autonomia",
+      "Dobroczynność",
+      "Sprawiedliwość"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 82,
+    "q": "Kiedy pacjent świadomie odmawia leczenia, pielęgniarka powinna:",
+    "a": [
+      "Przekonać pacjenta, by zmienił zdanie",
+      "Uszanować decyzję pacjenta",
+      "Zgłosić to policji"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 83,
+    "q": "Która z poniższych sytuacji może stanowić dylemat etyczny?",
+    "a": [
+      "Rodzina domaga się kontynuacji terapii, którą pacjent wcześniej odrzucił",
+      "Pacjent nie wyraził zgody na leczenie",
+      "Pielęgniarka odnotowuje stan pacjenta w dokumentacji"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 84,
+    "q": "Przykładem terapii daremnej jest:",
+    "a": [
+      "Podawanie leków przeciwbólowych",
+      "Kontynuowanie chemioterapii u pacjenta w terminalnym stadium nowotworu bez szans na poprawę",
+      "Zapewnienie opieki pielęgnacyjnej"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 85,
+    "q": "Kiedy pacjent nie może wyrazić zgody, a brak jest wcześniejszych dyspozycji, decyzje medyczne podejmuje:",
+    "a": [
+      "Lekarz prowadzący w porozumieniu z zespołem",
+      "Pielęgniarka samodzielnie",
+      "Kapelan szpitalny"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 86,
+    "q": "Zasada autonomii oznacza:",
+    "a": [
+      "Nakaz leczenia każdej choroby",
+      "Prawo pacjenta do podejmowania decyzji dotyczących własnego leczenia",
+      "Przymusowe leczenie w stanach terminalnych"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 87,
+    "q": "Najlepszą reakcją na sprzeczne oczekiwania rodziny i pacjenta jest:",
+    "a": [
+      "Wybór tego, co chce rodzina",
+      "Rozmowa zespołu terapeutycznego z rodziną i pacjentem w celu wyjaśnienia sytuacji",
+      "Zignorowanie oczekiwań"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 88,
+    "q": "Które z poniższych NIE jest zasadą etyki medycznej?",
+    "a": [
+      "Paternalizm totalny",
+      "Nieszkodzenie",
+      "Sprawiedliwość"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 89,
+    "q": "Jeśli pacjent wyraża chęć przyjęcia sakramentów, pielęgniarka powinna:",
+    "a": [
+      "Zignorować prośbę",
+      "Ułatwić kontakt z duchownym",
+      "Udzielić sakramentów"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 90,
+    "q": "Kiedy rodzina żąda informacji o stanie pacjenta, ale sam pacjent zabronił ich ujawniania, pielęgniarka:",
+    "a": [
+      "Powinna zachować poufność zgodnie z wolą pacjenta",
+      "Może ujawnić informacje rodzinie",
+      "Przekazuje dane tylko najbliższemu członkowi rodziny"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 91,
+    "q": "Sedacja terminalna może być uzasadniona etycznie, gdy:",
+    "a": [
+      "Pacjent cierpi z powodu depresji",
+      "Istnieje nieuleczalne, niepoddające się leczeniu cierpienie",
+      "Rodzina domaga się jej rozpoczęcia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 92,
+    "q": "Która z poniższych wartości NIE jest kluczowa w opiece paliatywnej?",
+    "a": [
+      "Szacunek dla pacjenta",
+      "Skuteczność kosztowa leczenia",
+      "Ulga w cierpieniu"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 93,
+    "q": "Eutanazja czynna jest w Polsce:",
+    "a": [
+      "Dozwolona na życzenie pacjenta",
+      "Zalegalizowana w określonych przypadkach",
+      "Zakazana prawnie i etycznie"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 94,
+    "q": "Zgoda pacjenta musi być:",
+    "a": [
+      "Domniemana",
+      "Ustna",
+      "Świadoma i dobrowolna"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 95,
+    "q": "Pielęgniarka podejrzewająca nadużycia wobec pacjenta terminalnego powinna:",
+    "a": [
+      "Zgłosić to odpowiednim służbom lub przełożonemu",
+      "Zachować milczenie",
+      "Ujawnić to rodzinie pacjenta"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 96,
+    "q": "Zespół interdyscyplinarny powinien:",
+    "a": [
+      "Współpracować w poszanowaniu kompetencji i opinii każdego członka",
+      "Podejmować decyzje wyłącznie przez lekarza",
+      "Działać niezależnie bez konsultacji"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 97,
+    "q": "Najważniejszym celem opieki paliatywnej jest:",
+    "a": [
+      "Wydłużenie życia za wszelką cenę",
+      "Poprawa jakości życia pacjenta",
+      "Leczenie choroby podstawowej"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 98,
+    "q": "Które z poniższych zachowań pielęgniarki może prowadzić do konfliktu etycznego?",
+    "a": [
+      "Zachowanie poufności",
+      "Informowanie pacjenta o jego stanie",
+      "Okłamywanie pacjenta dla jego „dobra”"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 99,
+    "q": "Jeśli pacjent życzy sobie pożegnać się z rodziną w ciszy i samotności, pielęgniarka powinna:",
+    "a": [
+      "Zaprosić rodzinę wbrew jego woli",
+      "Uszanować decyzję pacjenta",
+      "Zapytać rodzinę, czy chcą być obecni"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 100,
+    "q": "Kiedy zespół ma wątpliwości co do decyzji terapeutycznych, powinien:",
+    "a": [
+      "Działać zgodnie z własnym przekonaniem",
+      "Skonsultować się z komisją etyczną lub odbyć konsylium",
+      "Przekazać sprawę rodzinie pacjenta"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 101,
+    "q": "Które z poniższych rozpoznań jest podstawą do objęcia pacjenta opieką paliatywną?",
+    "a": [
+      "Astma oskrzelowa",
+      "Rak trzustki z przerzutami",
+      "Choroba wrzodowa żołądka"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 102,
+    "q": "Które z niżej wymienionych rozpoznań obejmuje pacjent z pełnoobjawowym AIDS?",
+    "a": [
+      "Tylko choroby zakaźne",
+      "Wskazania do opieki paliatywnej",
+      "Wyłącznie opieka ambulatoryjna"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 103,
+    "q": "Choroba Huntingtona w zaawansowanym stadium:",
+    "a": [
+      "Nie wymaga szczególnej opieki",
+      "Może kwalifikować do opieki paliatywnej",
+      "Jest leczona wyłącznie psychiatrycznie"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 104,
+    "q": "Pacjent z rakiem płuca i przerzutami do kości:",
+    "a": [
+      "Wymaga leczenia ortopedycznego",
+      "Może być leczony tylko chemioterapią",
+      "Kwalifikuje się do opieki paliatywnej"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 105,
+    "q": "Owrzodzenia odleżynowe u pacjenta w stanie terminalnym:",
+    "a": [
+      "Wymagają leczenia chirurgicznego",
+      "Są częstym wskazaniem do opieki paliatywnej",
+      "Leczy się tylko farmakologicznie"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 106,
+    "q": "Która choroba neurologiczna często prowadzi do objęcia pacjenta opieką paliatywną?",
+    "a": [
+      "Padaczka",
+      "Stwardnienie zanikowe boczne (SLA)",
+      "Migrena przewlekła"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 107,
+    "q": "Które z poniższych rozpoznań jest zawarte w tabeli kwalifikującej do opieki paliatywnej?",
+    "a": [
+      "Łagodny guz skóry",
+      "Nowotwór złośliwy jelita grubego",
+      "Żylaki kończyn dolnych"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 108,
+    "q": "Zakażenie HIV może stanowić podstawę do opieki paliatywnej, gdy:",
+    "a": [
+      "Jest bezobjawowe",
+      "Występuje w zaawansowanym stadium z wyniszczeniem",
+      "Pacjent odmawia terapii"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 109,
+    "q": "Pacjent z chorobą prionową (np. Creutzfeldta-Jakoba):",
+    "a": [
+      "Wymaga wyłącznie hospitalizacji psychiatrycznej",
+      "Może być objęty opieką paliatywną",
+      "Powinien być izolowany bez leczenia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 110,
+    "q": "Który z pacjentów najprawdopodobniej kwalifikuje się do świadczeń hospicyjnych?",
+    "a": [
+      "Z rakiem prostaty bez przerzutów",
+      "Z przewlekłą niewydolnością żylną",
+      "Z uogólnionym rakiem żołądka"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 111,
+    "q": "Stwardnienie rozsiane w zaawansowanym stadium:",
+    "a": [
+      "Wymaga tylko leczenia objawowego",
+      "Może być wskazaniem do opieki paliatywnej",
+      "Nie kwalifikuje się do takiej formy opieki"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 112,
+    "q": "Zaawansowana choroba nowotworowa z bólem i dusznością:",
+    "a": [
+      "Wymaga tylko opieki domowej",
+      "Wskazuje na potrzebę opieki paliatywnej",
+      "Kwalifikuje do leczenia internistycznego"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 113,
+    "q": "Odleżyny III–IV stopnia u pacjenta z zespołem otępiennym i nowotworem:",
+    "a": [
+      "Wymagają leczenia wyłącznie chirurgicznego",
+      "Można leczyć w warunkach ZOL-u",
+      "Wskazują na potrzebę opieki paliatywnej"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 114,
+    "q": "Które z rozpoznań nie znajduje się w tabeli wskazań do opieki paliatywnej?",
+    "a": [
+      "Nowotwór złośliwy trzustki",
+      "Choroba zwyrodnieniowa stawów",
+      "Stwardnienie rozsiane"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 115,
+    "q": "Uogólniony rak piersi może być podstawą do:",
+    "a": [
+      "Konsultacji ortopedycznej",
+      "Świadczeń z zakresu opieki paliatywnej",
+      "Leczenia internistycznego"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 116,
+    "q": "Pacjent z zespołem otępiennym i pełnoobjawowym AIDS:",
+    "a": [
+      "Powinien być przekazany do poradni psychologicznej",
+      "Kwalifikuje się wyłącznie do leczenia farmakologicznego",
+      "Może być objęty opieką paliatywną"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 117,
+    "q": "Zespół wyniszczenia w chorobie nowotworowej (cachexia):",
+    "a": [
+      "Wymaga jedynie suplementacji",
+      "Jest częstym objawem u pacjentów paliatywnych",
+      "Kwalifikuje tylko do leczenia dietetycznego"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 118,
+    "q": "Pacjent z zaawansowanym SLA i dusznością:",
+    "a": [
+      "Wymaga tlenoterapii domowej",
+      "Powinien być leczony tylko przez neurologa",
+      "Kwalifikuje się do opieki paliatywnej"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 119,
+    "q": "Które z poniższych schorzeń należy do tzw. chorób układu nerwowego w tabeli kwalifikującej?",
+    "a": [
+      "Neuralgia nerwu trójdzielnego",
+      "Miastenia gravis",
+      "Rdzeniowy zanik mięśni (SMA)"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 120,
+    "q": "Który z poniższych stanów nie kwalifikuje do opieki paliatywnej?",
+    "a": [
+      "Zaawansowany rak płuca",
+      "Pełnoobjawowe AIDS",
+      "Przewlekłe zapalenie zatok"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 121,
+    "q": "Który lek przeciwbólowy należy do opioidów silnych?",
+    "a": [
+      "Paracetamol",
+      "Morfina",
+      "Metamizol"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 122,
+    "q": "Jaki lek najczęściej stosuje się jako lek pierwszego wyboru w leczeniu bólu nowotworowego?",
+    "a": [
+      "Kwas acetylosalicylowy",
+      "Morfina",
+      "Ibuprofen"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 123,
+    "q": "Jaką drogą najczęściej podaje się morfinę w opiece paliatywnej, jeśli pacjent nie może połykać?",
+    "a": [
+      "Domięśniowo",
+      "Podskórnie",
+      "Dożylnie"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 124,
+    "q": "Który z wymienionych leków NIE jest opioidowym lekiem przeciwbólowym?",
+    "a": [
+      "Paracetamol",
+      "Fentanyl",
+      "Oksykodon"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 125,
+    "q": "Jakie jest główne działanie niepożądane morfiny wymagające profilaktyki?",
+    "a": [
+      "Wysypka",
+      "Zaparcia",
+      "Bezsenność"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 126,
+    "q": "Fentanyl najczęściej podawany jest w formie:",
+    "a": [
+      "Czopka doodbytniczego",
+      "Plastra transdermalnego",
+      "Kroplówki"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 127,
+    "q": "W przypadku bólu przebijającego stosuje się:",
+    "a": [
+      "Tylko NLPZ",
+      "Zwiększenie dawki leku podstawowego",
+      "Dawki ratunkowe opioidu o szybkim działaniu"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 128,
+    "q": "Który z leków jest przykładem słabego opioidu?",
+    "a": [
+      "Tramadol",
+      "Fentanyl",
+      "Buprenorfina"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 129,
+    "q": "Jak często zmienia się plaster z fentanylem u pacjenta stabilnego?",
+    "a": [
+      "Co 24 godziny",
+      "Co 48 godzin",
+      "Co 72 godziny"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 130,
+    "q": "Maksymalna dawka dobowa paracetamolu u dorosłych to:",
+    "a": [
+      "2 g",
+      "6 g",
+      "4 g"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 131,
+    "q": "Który lek można zastosować jako alternatywę dla morfiny w przypadku działań niepożądanych?",
+    "a": [
+      "Paracetamol",
+      "Tramadol",
+      "Oksykodon"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 132,
+    "q": "Który lek może być stosowany w bólach neuropatycznych jako koanalgetyk?",
+    "a": [
+      "Ibuprofen",
+      "Pregabalina",
+      "Morfina"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 133,
+    "q": "Który z poniższych leków NIE należy do NLPZ?",
+    "a": [
+      "Ketoprofen",
+      "Tramadol",
+      "Diklofenak"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 134,
+    "q": "W przypadku podania morfiny doustnie, ból powinien ustąpić w ciągu:",
+    "a": [
+      "10 minut",
+      "2 godzin",
+      "30– 60 minut"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 135,
+    "q": "Co oznacza termin „koanalgetyk”?",
+    "a": [
+      "Lek stosowany po zakończeniu terapii bólu",
+      "Naturalny lek roślinny",
+      "Lek wspomagający działanie przeciwbólowe innego leku"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 136,
+    "q": "Jaki jest cel stosowania drabiny analgetycznej WHO?",
+    "a": [
+      "Leczenie infekcji",
+      "Stopniowanie leczenia bólu w zależności od jego nasilenia",
+      "Zmniejszenie kosztów leczenia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 137,
+    "q": "Buprenorfina jest lekiem przeciwbólowym:",
+    "a": [
+      "NLPZ",
+      "Opioidowym o działaniu częściowym (agonista/antagonista)",
+      "Tylko do stosowania doraźnego"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 138,
+    "q": "Który lek przeciwwymiotny najczęściej stosuje się u pacjentów paliatywnych?",
+    "a": [
+      "Deksametazon",
+      "Haloperydol",
+      "Paracetamol"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 139,
+    "q": "Metoklopramid działa przeciwwymiotnie, ponieważ:",
+    "a": [
+      "Blokuje receptory histaminowe",
+      "Jest antagonistą dopaminowym i pobudza perystaltykę",
+      "Zmniejsza wydzielanie kwasu solnego"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 140,
+    "q": "Haloperydol wywiera działanie przeciwwymiotne głównie przez:",
+    "a": [
+      "Działanie przeciwzapalne",
+      "Blokowanie receptorów dopaminowych w ośrodku wymiotnym",
+      "Hamowanie skurczów mięśni"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 141,
+    "q": "W leczeniu nudności o niejasnym pochodzeniu najczęściej stosuje się:",
+    "a": [
+      "Deksametazon",
+      "Haloperydol",
+      "Buspiron"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 142,
+    "q": "Tramadol może wywołać nudności, ponieważ:",
+    "a": [
+      "Jest silnym lekiem przeciwzapalnym",
+      "Działa ośrodkowo na receptory serotoninowe i opioidowe",
+      "Zwiększa motorykę jelit"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 143,
+    "q": "Deksametazon działa przeciwwymiotnie szczególnie skutecznie, gdy:",
+    "a": [
+      "Występuje obrzęk mózgu lub nowotwór OUN",
+      "Pacjent ma zaparcie",
+      "Występują objawy infekcji"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 144,
+    "q": "Uporczywe wymioty mogą prowadzić do:",
+    "a": [
+      "Hiperkaliemii",
+      "Hipokaliemii i zasadowicy metabolicznej",
+      "Hiponatremii i kwasicy"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 145,
+    "q": "Do objawów odwodnienia należą:",
+    "a": [
+      "Zwiększone napięcie skóry i ślinienie",
+      "Suchość błon śluzowych, spadek ciśnienia, senność",
+      "Zwiększona diureza i wzmożone pragnienie"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 146,
+    "q": "W przypadku odwodnienia u pacjenta paliatywnego należy:",
+    "a": [
+      "Zastosować środki przeczyszczające",
+      "Uzupełnić płyny i elektrolity podskórnie lub dożylnie",
+      "Podać inhibitor pompy protonowej"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 147,
+    "q": "Leczenie przeciwwymiotne u pacjentów z wieloma chorobami powinno być:",
+    "a": [
+      "Takie samo jak u zdrowych pacjentów",
+      "Zawsze oparte na lekach z jednej grupy",
+      "Indywidualnie dobrane i monitorowane"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 148,
+    "q": "W przypadku wymiotów i znacznej utraty potasu może wystąpić:",
+    "a": [
+      "Bradykardia",
+      "Zaburzenia rytmu serca i osłabienie mięśni",
+      "Nadmierne pobudzenie psychoruchowe"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 149,
+    "q": "Który z leków ma zarówno działanie przeciwwymiotne, jak i przeciwobrzękowe?",
+    "a": [
+      "Tramadol",
+      "Deksametazon",
+      "Loperamid"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 150,
+    "q": "Benzodiazepiny (np. lorazepam) mogą być pomocne w nudnościach związanych z:",
+    "a": [
+      "Niewydolnością nerek",
+      "Lękiem i napięciem emocjonalnym",
+      "Obrzękiem kończyn"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 151,
+    "q": "W leczeniu nudności o mieszanym mechanizmie działania najlepiej zastosować:",
+    "a": [
+      "Tylko jeden lek",
+      "Leczenie skojarzone (np. haloperydol + metoklopramid)",
+      "Zmniejszenie dawki wszystkich leków"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 152,
+    "q": "Leki przeciwwymiotne należy dobierać:",
+    "a": [
+      "Na podstawie poziomu glukozy",
+      "W zależności od podejrzanego mechanizmu nudności",
+      "Zawsze według schematu szpitalnego"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 153,
+    "q": "Działanie metoklopramidu niepożądane to m.in.:",
+    "a": [
+      "Nadciśnienie",
+      "Hiperglikemia",
+      "Objawy pozapiramidowe (np. drżenia, sztywność mięśni)"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 154,
+    "q": "Pacjent odwodniony z wymiotami nie toleruje doustnych płynów. Co można rozważyć?",
+    "a": [
+      "Podaż leków przeciwwymiotnych dojelitowo",
+      "Całkowite odstawienie leczenia",
+      "Nawadnianie podskórne"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 155,
+    "q": "Leczenie przeciwwymiotne powinno być zmieniane:",
+    "a": [
+      "Co 24 godziny, niezależnie od efektu",
+      "W razie braku skuteczności lub objawów niepożądanych",
+      "Tylko po konsultacji neurologicznej"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 156,
+    "q": "Wybór leku przeciwwymiotnego zależy głównie od:",
+    "a": [
+      "Wiek pacjenta i BMI",
+      "Ciśnienia tętniczego",
+      "Mechanizmu nudności i stanu ogólnego pacjenta"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 157,
+    "q": "Który z poniższych dokumentów reguluje dostępność do świadczeń opieki paliatywnej w Polsce?",
+    "a": [
+      "Karta Praw Osób Umierających",
+      "Rozporządzenie Ministra Zdrowia w sprawie świadczeń gwarantowanych z zakresu opieki paliatywnej i hospicyjnej",
+      "Ustawa o pomocy społecznej"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 158,
+    "q": "Która z poniższych form opieki paliatywnej wymaga całodobowego pobytu pacjenta?",
+    "a": [
+      "Hospicjum domowe",
+      "Poradnia medycyny paliatywnej",
+      "Hospicjum stacjonarne"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 159,
+    "q": "Zgodnie z przepisami, świadczenia w ramach opieki paliatywnej są:",
+    "a": [
+      "Refundowane częściowo przez NFZ",
+      "Dostępne tylko w szpitalach klinicznych",
+      "Świadczeniami gwarantowanymi i bezpłatnymi dla pacjenta"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 160,
+    "q": "W hospicjum domowym opiekę nad pacjentem sprawuje:",
+    "a": [
+      "Tylko lekarz POZ",
+      "Zespół interdyscyplinarny (lekarz, pielęgniarka, psycholog, fizjoterapeuta)",
+      "Wyłącznie wolontariusze"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 161,
+    "q": "Który z wymienionych pacjentów kwalifikuje się do objęcia opieką paliatywną?",
+    "a": [
+      "Pacjent z przewlekłym nadciśnieniem tętniczym",
+      "Pacjent z zaawansowaną chorobą nowotworową",
+      "Pacjent po złamaniu szyjki kości udowej"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 162,
+    "q": "W skład zespołu opieki paliatywnej NIE wchodzi:",
+    "a": [
+      "Psycholog",
+      "Diagnosta laboratoryjny",
+      "Pielęgniarka"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 163,
+    "q": "Poradnia medycyny paliatywnej zapewnia:",
+    "a": [
+      "Całodobową opiekę medyczną w domu",
+      "Konsultacje ambulatoryjne z lekarzem i pielęgniarką",
+      "Opiekę nad pacjentami w stanie nagłym"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 164,
+    "q": "Warunkiem objęcia pacjenta opieką hospicyjną jest:",
+    "a": [
+      "Skierowanie od lekarza POZ",
+      "Skierowanie od lekarza ubezpieczenia zdrowotnego",
+      "Pisemna zgoda opiekuna prawnego"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 165,
+    "q": "Dla opieki paliatywnej kluczowa jest zasada:",
+    "a": [
+      "Leczenia przyczynowego",
+      "Izolacji pacjenta w warunkach szpitalnych",
+      "Holistycznego podejścia do pacjenta i jego bliskich"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 166,
+    "q": "Do zadań pielęgniarki opieki paliatywnej należy:",
+    "a": [
+      "Przeprowadzanie badań endoskopowych",
+      "Monitorowanie objawów i łagodzenie cierpienia",
+      "Kierowanie pacjenta na specjalistyczne zabiegi chirurgiczne"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 167,
+    "q": "Opieka paliatywna może być realizowana:",
+    "a": [
+      "Wyłącznie przez organizacje pozarządowe",
+      "Zarówno przez publiczne, jak i niepubliczne podmioty medyczne",
+      "Tylko w hospicjach kościelnych"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 168,
+    "q": "Która forma opieki paliatywnej jest najmniej intensywna?",
+    "a": [
+      "Hospicjum domowe",
+      "Poradnia medycyny paliatywnej",
+      "Hospicjum stacjonarne"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 169,
+    "q": "Kto może wystawić skierowanie do hospicjum domowego?",
+    "a": [
+      "Tylko lekarz rodzinny",
+      "Każdy lekarz ubezpieczenia zdrowotnego",
+      "Pracownik socjalny"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 170,
+    "q": "Opieka paliatywna jest przeznaczona dla pacjentów:",
+    "a": [
+      "W każdej fazie choroby",
+      "W zaawansowanym, nieodwracalnym stadium choroby",
+      "Tylko dzieci z chorobami nowotworowymi"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 171,
+    "q": "Które z poniższych miejsc NIE realizuje świadczeń opieki paliatywnej?",
+    "a": [
+      "Hospicjum domowe",
+      "ZOL paliatywny",
+      "Poradnia stomatologiczna"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 172,
+    "q": "Opiekunowie nieformalni pacjentów objętych opieką paliatywną mogą liczyć na:",
+    "a": [
+      "Zatrudnienie w placówce medycznej",
+      "Wsparcie psychologiczne i edukacyjne",
+      "Refundację kosztów transportu"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 173,
+    "q": "Które hospicjum zajmuje się wyłącznie opieką nad dziećmi?",
+    "a": [
+      "Hospicjum stacjonarne",
+      "Hospicjum perinatalne",
+      "Hospicjum dla dzieci"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 174,
+    "q": "W ramach opieki paliatywnej nie wykonuje się:",
+    "a": [
+      "Łagodzenia duszności",
+      "Intensywnej chemioterapii",
+      "Podawania leków przeciwbólowych"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 175,
+    "q": "Która instytucja finansuje opiekę paliatywną w Polsce?",
+    "a": [
+      "ZUS",
+      "Narodowy Fundusz Zdrowia (NFZ)",
+      "Ministerstwo Sprawiedliwości"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 176,
+    "q": "Który z poniższych elementów NIE wchodzi w skład bólu totalnego?",
+    "a": [
+      "Ból somatyczny",
+      "Ból fantomowy",
+      "Ból psychiczny"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 177,
+    "q": "Ból totalny to pojęcie wprowadzone przez:",
+    "a": [
+      "Cicely Saunders",
+      "Dame Cicely Saunders",
+      "Elisabeth Kübler-Ross"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 178,
+    "q": "Element duchowy bólu totalnego może się objawiać jako:",
+    "a": [
+      "Podwyższone ciśnienie tętnicze",
+      "Zaburzenia snu",
+      "Kryzys sensu życia"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 179,
+    "q": "Pacjent z bólem totalnym odczuwa:",
+    "a": [
+      "Wyłącznie ból fizyczny",
+      "Cierpienie wielowymiarowe",
+      "Brak potrzeby leczenia farmakologicznego"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 180,
+    "q": "W leczeniu bólu totalnego najważniejsze jest:",
+    "a": [
+      "Podanie leków przeciwbólowych",
+      "Prowadzenie psychoterapii",
+      "Zintegrowane podejście zespołu interdyscyplinarnego"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 181,
+    "q": "Który lek NIE należy do grupy opioidów?",
+    "a": [
+      "Morfina",
+      "Paracetamol",
+      "Fentanyl"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 182,
+    "q": "Które z poniższych działań jest elementem niefarmakologicznego leczenia bólu totalnego?",
+    "a": [
+      "Zmiana leku opioidowego",
+      "Zwiększenie dawki NLPZ",
+      "Rozmowa wspierająca i obecność osoby bliskiej"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 183,
+    "q": "Do oceny bólu u pacjenta niemówiącego stosuje się:",
+    "a": [
+      "Skala VAS",
+      "Skala PAINAD",
+      "Skala Becka"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 184,
+    "q": "Który z poniższych objawów może wskazywać na komponent emocjonalny bólu?",
+    "a": [
+      "Silne zaczerwienienie skóry",
+      "Obrzęk kończyn",
+      "Lęk i depresja"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 185,
+    "q": "Celem opieki paliatywnej w kontekście bólu totalnego jest:",
+    "a": [
+      "Wyleczenie choroby podstawowej",
+      "Złagodzenie cierpienia w każdej jego postaci",
+      "Zapobieganie hospitalizacji"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 186,
+    "q": "W jakiej sytuacji należy rozważyć wsparcie kapelana lub duszpasterza?",
+    "a": [
+      "Gdy pacjent ma gorączkę",
+      "Gdy pacjent prosi o zmianę leku",
+      "Gdy pacjent wyraża pytania egzystencjalne lub duchowy niepokój"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 187,
+    "q": "Które z poniższych twierdzeń jest prawdziwe?",
+    "a": [
+      "Ból totalny jest wyłącznie problemem psychicznym",
+      "Ból totalny dotyczy tylko pacjentów z chorobą nowotworową",
+      "Ból totalny może dotyczyć każdego pacjenta w opiece paliatywnej"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 188,
+    "q": "Które z poniższych interwencji może zaproponować pielęgniarka w bólu totalnym?",
+    "a": [
+      "Tylko podanie morfiny",
+      "Samodzielna zmiana leczenia",
+      "Rozmowa z pacjentem, edukacja, monitorowanie objawów"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 189,
+    "q": "Który z wymiarów bólu totalnego może wymagać interwencji psychologa?",
+    "a": [
+      "Somatyczny",
+      "Psychiczny",
+      "Neuropatyczny"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 190,
+    "q": "Ból duchowy może się objawiać:",
+    "a": [
+      "Tylko u osób wierzących",
+      "Głównie u dzieci",
+      "U każdej osoby, niezależnie od wyznania"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 191,
+    "q": "W terapii bólu totalnego ważne jest, aby:",
+    "a": [
+      "Skupiać się głównie na lekach",
+      "Uwzględniać wartości, przekonania i relacje pacjenta",
+      "Unikać tematów emocjonalnych"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 192,
+    "q": "Która z poniższych sytuacji może świadczyć o niezaspokojonej potrzebie egzystencjalnej pacjenta?",
+    "a": [
+      "Odmowa przyjęcia leków przeciwbólowych",
+      "Uczucie pustki i braku sensu życia",
+      "Prośba o zmianę pozycji w łóżku"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 193,
+    "q": "Najlepszym sposobem oceny skuteczności leczenia bólu totalnego jest:",
+    "a": [
+      "Obserwacja parametrów życiowych",
+      "Konsultacja psychiatryczna",
+      "Regularna, holistyczna ocena stanu pacjenta"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 194,
+    "q": "Zaburzenia snu u pacjenta w opiece paliatywnej mogą być objawem:",
+    "a": [
+      "Wyłącznie bólu somatycznego",
+      "Przedawkowania opioidów",
+      "Niewyrażonego lęku lub depresji"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 195,
+    "q": "Utrzymujący się, niekontrolowany ból totalny może prowadzić do:",
+    "a": [
+      "Poprawy funkcji życiowych",
+      "Obniżenia jakości życia i izolacji społecznej",
+      "Zwiększenia apetytu"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 196,
+    "q": "Który z poniższych objawów jest charakterystyczny dla okresu agonii?",
+    "a": [
+      "Utrata przytomności",
+      "Podwyższona temperatura ciała",
+      "Wzmożony apetyt"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 197,
+    "q": "Jakie działanie pielęgniarki ma największe znaczenie w łagodzeniu duszności u chorego umierającego?",
+    "a": [
+      "Ułożenie w pozycji leżącej na wznak",
+      "Podanie zimnych napojów",
+      "Ułożenie w pozycji wysokiej lub półwysokiej"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 198,
+    "q": "Objawem zbliżającej się śmierci NIE jest:",
+    "a": [
+      "Marmurkowatość skóry kończyn",
+      "Wzmożony napęd psychoruchowy",
+      "Spowolnienie tętna i oddechu"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 199,
+    "q": "W opiece nad chorym umierającym najważniejszym celem jest:",
+    "a": [
+      "Stymulacja funkcji życiowych",
+      "Przedłużenie życia za wszelką cenę",
+      "Zapewnienie komfortu i godności"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 200,
+    "q": "Który z objawów może sugerować zbliżającą się śmierć w ciągu godzin?",
+    "a": [
+      "Silna biegunka",
+      "Oddech Cheyne’a-Stokesa",
+      "Wzmożone napięcie mięśniowe"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 201,
+    "q": "Co jest najbardziej odpowiednie w przypadku znacznego wysychania jamy ustnej u chorego w agonii?",
+    "a": [
+      "Nawadnianie dożylne",
+      "Nawilżanie jamy ustnej gazikiem z wodą",
+      "Płukanie gardła"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 202,
+    "q": "Pojawienie się \"chrapliwego\" oddechu u chorego u kresu życia najczęściej świadczy o:",
+    "a": [
+      "Niewydolności oddechowej",
+      "Zalegającej wydzielinie w drogach oddechowych",
+      "Skurczu oskrzeli"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 203,
+    "q": "W przypadku znacznej senności chorego u kresu życia należy:",
+    "a": [
+      "Prowokować go do aktywności",
+      "Akceptować stan i zapewniać mu komfort",
+      "Stosować środki pobudzające"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 204,
+    "q": "Co oznacza pojęcie \"opieka totalna\" w opiece paliatywnej?",
+    "a": [
+      "Dążenie do wyleczenia pacjenta",
+      "Całościowe podejście do potrzeb chorego i jego rodziny",
+      "Intensywną terapię bólu"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 205,
+    "q": "Czy u chorego w agonii należy stosować rutynową tlenoterapię?",
+    "a": [
+      "Tak, zawsze",
+      "Nie, chyba że odczuwa duszność",
+      "Tylko w szpitalu"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 206,
+    "q": "W ocenie bólu u chorego nieprzytomnego najważniejsze są:",
+    "a": [
+      "Wyniki badań laboratoryjnych",
+      "Reakcje fizjologiczne i mimika twarzy",
+      "Wywiad z pacjentem"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 207,
+    "q": "Jakie znaczenie ma obecność bliskich przy łóżku chorego umierającego?",
+    "a": [
+      "Przeważnie nie ma znaczenia",
+      "Może powodować stres",
+      "Ma ogromne znaczenie emocjonalne i duchowe"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 208,
+    "q": "Jakie działanie wobec rodziny chorego jest zgodne z zasadami opieki paliatywnej?",
+    "a": [
+      "Zachęcanie do ograniczenia kontaktu",
+      "Udzielanie wsparcia emocjonalnego",
+      "Informowanie wyłącznie o stanie fizycznym pacjenta"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 209,
+    "q": "Kiedy należy poinformować rodzinę o nadchodzącej śmierci pacjenta?",
+    "a": [
+      "Dopiero po śmierci",
+      "Jak najpóźniej, aby oszczędzić stresu",
+      "W sposób delikatny, gdy objawy wskazują na zbliżający się zgon"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 210,
+    "q": "Czy obowiązkiem pielęgniarki jest modlitwa z pacjentem?",
+    "a": [
+      "Tak, zawsze",
+      "Nie, to zadanie kapelana",
+      "Tylko jeśli pacjent wyrazi taką wolę"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 211,
+    "q": "Jaki jest właściwy sposób pielęgnacji odleżyn u chorego w stanie terminalnym?",
+    "a": [
+      "Stosowanie leczenia przyczynowego",
+      "Leczenie objawowe, zapewnienie komfortu",
+      "Usunięcie chirurgiczne"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 212,
+    "q": "Jak często należy zmieniać pozycję ciała pacjenta w terminalnym stanie, jeśli jest to dobrze tolerowane?",
+    "a": [
+      "Co 6 godzin",
+      "Co 2–3 godziny",
+      "Nie należy zmieniać pozycji"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 213,
+    "q": "Jaki jest cel stosowania leków sedacyjnych w opiece u kresu życia?",
+    "a": [
+      "Wywołanie śpiączki farmakologicznej",
+      "Ułatwienie procedur pielęgniarskich",
+      "Zmniejszenie cierpienia przy trudnych objawach"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 214,
+    "q": "Jakie podejście do nawadniania doustnego jest zalecane u umierającego chorego?",
+    "a": [
+      "Należy podawać płyny siłą",
+      "Należy respektować potrzeby i komfort pacjenta",
+      "Zawsze stosować wlew dożylny"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 215,
+    "q": "Najczęstszą przyczyną zaparć u pacjentów objętych opieką paliatywną jest:",
+    "a": [
+      "Niedobór wapnia",
+      "Stosowanie opioidów",
+      "Niedokrwistość"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 216,
+    "q": "Przy ocenie zaparć u pacjenta należy zawsze:",
+    "a": [
+      "Pobrać gazometrię",
+      "Wykonać badanie fizykalne brzucha i per rectum (jeśli wskazane)",
+      "Ograniczyć się do wywiadu"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 217,
+    "q": "W badaniu brzucha przy zaparciu istotne jest:",
+    "a": [
+      "Pomiar saturacji",
+      "Badanie tętna i ciśnienia",
+      "Oglądanie, palpacja, osłuchiwanie i opukiwanie brzucha"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 218,
+    "q": "Osłuchowo przy zaparciach czynnościowych często występują:",
+    "a": [
+      "Szmery nieobecne",
+      "Szmery jelitowe osłabione lub wzmożone",
+      "Trzaski i furczenia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 219,
+    "q": "Celem leczenia zaparć u pacjentów w opiece paliatywnej jest:",
+    "a": [
+      "Wywołanie biegunki",
+      "Umożliwienie regularnego, komfortowego wypróżnienia",
+      "Całkowite oczyszczenie jelita"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 220,
+    "q": "Rizmoic (naldemedyna) działa poprzez:",
+    "a": [
+      "Hamowanie perystaltyki jelit",
+      "Antagonizm obwodowy receptorów opioidowych – bez wpływu na działanie przeciwbólowe",
+      "Działanie osmotyczne"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 221,
+    "q": "Doustny nalokson w preparacie z oksykodonem (np. Targin):",
+    "a": [
+      "Wzmacnia działanie przeciwbólowe",
+      "Zmniejsza zaparcia przez działanie lokalne w jelitach",
+      "Działa uspokajająco"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 222,
+    "q": "Forlax (makrogol 4000) stosuje się zazwyczaj w dawce:",
+    "a": [
+      "5 saszetek rano",
+      "1–2 saszetki dziennie (maks. 4/dobę)",
+      "1 saszetka co drugi dzień"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 223,
+    "q": "Makrogol działa poprzez:",
+    "a": [
+      "Hamowanie wchłaniania tłuszczów",
+      "Pobudzanie śluzówki jelit",
+      "Wiązanie wody i zwiększenie objętości stolca"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 224,
+    "q": "Itopryd, jako lek prokinetyczny:",
+    "a": [
+      "Zwiększa napięcie zwieracza odbytu",
+      "Pobudza motorykę przewodu pokarmowego",
+      "Powoduje zaparcia jako działanie uboczne"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 225,
+    "q": "W leczeniu zaparć u pacjentów nieprzyjmujących leków doustnych stosuje się:",
+    "a": [
+      "Czopki i wlewki doodbytnicze",
+      "Kroplówki wieloelektrolitowe",
+      "Wlewki z opioidami"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 226,
+    "q": "Wlewy doodbytnicze są szczególnie pomocne:",
+    "a": [
+      "Tylko przy biegunkach",
+      "W zaparciach związanych z hiperkalcemią",
+      "Gdy zalegają masy kałowe w odbytnicy i dystalnym odcinku jelita"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 227,
+    "q": "Kiedy należy podejrzewać zaleganie mas kałowych?",
+    "a": [
+      "Gdy pacjent wypróżnia się regularnie",
+      "Gdy występują biegunki przelewowe i bóle brzucha",
+      "Gdy pojawia się suchość w ustach"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 228,
+    "q": "Wskazaniem do ręcznego wydobycia mas kałowych jest:",
+    "a": [
+      "Każdy brak stolca przez 3 dni",
+      "Brak reakcji na leczenie i zaleganie mas kałowych w odbytnicy",
+      "Chwilowe wzdęcia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 229,
+    "q": "Które z poniższych działań NIE należy do postępowania niefarmakologicznego?",
+    "a": [
+      "Zachęcanie do ruchu w miarę możliwości",
+      "Ograniczenie płynów u pacjenta odwodnionego",
+      "Dieta bogatoresztkowa u pacjentów przyjmujących pokarmy"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 230,
+    "q": "Które postępowanie w zaparciach jest zalecane profilaktycznie już przy rozpoczęciu opioidoterapii?",
+    "a": [
+      "Wlew doodbytniczy raz w tygodniu",
+      "Stałe stosowanie leków przeczyszczających (np. makrogol)",
+      "Nalokson dożylny"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 231,
+    "q": "Ruch i dieta doustna:",
+    "a": [
+      "Wpływają korzystnie na perystaltykę jelit i zapobiegają zaparciom",
+      "Nie mają znaczenia u pacjentów przyjmujących opioidy",
+      "Powinny być ograniczane u pacjentów paliatywnych"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 232,
+    "q": "U pacjentów z niedrożnością mechaniczną jelit:",
+    "a": [
+      "Zaleca się czopki",
+      "Podaje się makrogol",
+      "Przeciwwskazane są środki przeczyszczające"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 233,
+    "q": "Co należy ocenić przy braku stolca przez kilka dni u pacjenta leżącego?",
+    "a": [
+      "Poziom glukozy",
+      "Brzuch (w tym wzdęcia, osłuchowo i palpacyjnie), objawy ogólne, nawodnienie",
+      "Wagę ciała"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 234,
+    "q": "Połączenie leków o różnych mechanizmach działania w leczeniu zaparć:",
+    "a": [
+      "Jest skuteczne i zalecane w praktyce paliatywnej",
+      "Powoduje interakcje i jest przeciwwskazane",
+      "Jest możliwe tylko u pacjentów ambulatoryjnych"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 235,
+    "q": "Najważniejszym elementem oceny duszności u pacjenta paliatywnego jest:",
+    "a": [
+      "Częstość oddechu",
+      "Subiektywne odczucie pacjenta",
+      "Poziom pCO₂ w gazometrii"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 236,
+    "q": "Skala NRS do oceny duszności polega na:",
+    "a": [
+      "Wskazaniu słownego opisu duszności",
+      "Pomiarze saturacji",
+      "Oceny nasilenia duszności w skali 0–10 przez samego pacjenta"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 237,
+    "q": "W skali NRS, wynik 8 oznacza:",
+    "a": [
+      "Brak duszności",
+      "Łagodną duszność",
+      "Silną, nasilającą się duszność"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 238,
+    "q": "Które działanie niefarmakologiczne może złagodzić duszność u chorego z prawidłową saturacją?",
+    "a": [
+      "Nawodnienie dożylne",
+      "Nawiew powietrza na twarz chorego (np. wentylator)",
+      "Inhalacja sterydu"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 239,
+    "q": "Wskazaniem do tlenoterapii w opiece paliatywnej jest:",
+    "a": [
+      "Saturacja 96%",
+      "Duszność bez objawów hipoksji",
+      "Saturacja < 90% z jednoczesnym uczuciem duszności"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 240,
+    "q": "Kiedy tlenoterapia może być nieskuteczna?",
+    "a": [
+      "U pacjenta z POChP",
+      "Gdy duszność ma podłoże lękowe, mimo prawidłowej saturacji",
+      "Gdy pacjent przyjmuje opioidy"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 241,
+    "q": "Najczęstszy skutek uboczny długotrwałej tlenoterapii to:",
+    "a": [
+      "Hipoglikemia",
+      "Wysuszenie błon śluzowych nosa i gardła",
+      "Tachykardia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 242,
+    "q": "Który lek jest podstawowym opioidem stosowanym w leczeniu duszności w opiece paliatywnej?",
+    "a": [
+      "Tramadol",
+      "Fentanyl transdermalny",
+      "Morfina doustna lub podskórna"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 243,
+    "q": "Mechanizm działania morfiny w duszności polega na:",
+    "a": [
+      "Zwiększeniu wentylacji pęcherzykowej",
+      "Zmniejszeniu ośrodkowego uczucia duszności i lęku",
+      "Obkurczeniu naczyń płucnych"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 244,
+    "q": "Kiedy warto rozważyć zastosowanie bronchodilatatora w duszności?",
+    "a": [
+      "Duszność o podłożu psychicznym",
+      "Duszność w przebiegu POChP lub astmy",
+      "Duszność spowodowana anemią"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 245,
+    "q": "Który z poniższych leków jest bronchodilatatorem?",
+    "a": [
+      "Furosemid",
+      "Salbutamol",
+      "Metoklopramid"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 246,
+    "q": "Oprócz farmakoterapii, skutecznym działaniem u pacjenta z dusznością jest:",
+    "a": [
+      "Cisza i zaciemnienie pokoju",
+      "Wysoka pozycja ułożeniowa i nawiew powietrza",
+      "Podanie elektrolitów"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 247,
+    "q": "Duszność z komponentą lękową może wymagać:",
+    "a": [
+      "Antybiotykoterapii",
+      "Lekkiego uspokojenia i obecności bliskiej osoby",
+      "Suplementacji żelaza"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 248,
+    "q": "W duszności przewlekłej pomocne będzie:",
+    "a": [
+      "Zimny okład na klatkę piersiową",
+      "Edukacja pacjenta, regularne pozycjonowanie i leczenie objawowe",
+      "Intensywna fizjoterapia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 249,
+    "q": "Kiedy należy zakończyć tlenoterapię?",
+    "a": [
+      "Po 30 minutach",
+      "Gdy nie poprawia komfortu pacjenta lub wywołuje dyskomfort",
+      "Po konsultacji z rodziną"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 250,
+    "q": "Jaka pozycja ciała jest korzystna w duszności?",
+    "a": [
+      "Leżąca płasko",
+      "Półsiedząca z uniesionym tułowiem",
+      "Na brzuchu"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 251,
+    "q": "Jaki parametr monitorujemy podczas tlenoterapii?",
+    "a": [
+      "Tętno w kończynach dolnych",
+      "Saturację i komfort pacjenta",
+      "Poziom glukozy"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 252,
+    "q": "Jakie inne objawy często towarzyszą duszności?",
+    "a": [
+      "Nadciśnienie i hipertermia",
+      "Lęk, napięcie, niepokój",
+      "Wymioty"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 253,
+    "q": "Jakie postępowanie jest odpowiednie u chorego z nasilającą się dusznością i lękiem?",
+    "a": [
+      "Tylko nawiew powietrza",
+      "Pozycja półsiedząca, morfina, rozmowa wspierająca",
+      "Odstawienie leków"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 254,
+    "q": "W jakich warunkach można bezpiecznie prowadzić domową tlenoterapię?",
+    "a": [
+      "Tylko pod opieką lekarza",
+      "Tylko przy saturacji poniżej 85%",
+      "Gdy pacjent odczuwa korzyść i nie występują działania niepożądane"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 255,
+    "q": "Opieka paliatywna nad dziećmi powinna się rozpocząć:",
+    "a": [
+      "W ostatnich dniach życia dziecka",
+      "W momencie rozpoznania choroby zagrażającej życiu",
+      "Po zakończeniu leczenia przyczynowego"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 256,
+    "q": "Głównym miejscem świadczenia opieki paliatywnej dla dzieci w Polsce jest:",
+    "a": [
+      "Hospicjum stacjonarne",
+      "Dom rodzinny",
+      "Oddział intensywnej terapii"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 257,
+    "q": "Hospicjum perinatalne obejmuje wsparciem:",
+    "a": [
+      "Wyłącznie wcześniaki wymagające respiratora",
+      "Dzieci chore przewlekle i ich rodzeństwo",
+      "Rodziny spodziewające się narodzin dziecka z wadą letalną"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 258,
+    "q": "Najczęstszym problemem fizycznym wymagającym leczenia paliatywnego u dzieci jest:",
+    "a": [
+      "Zaparcie",
+      "Ból",
+      "Świąd"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 259,
+    "q": "Zgody na leczenie dziecka udziela:",
+    "a": [
+      "Samodzielnie dziecko powyżej 10. roku życia",
+      "Opiekun prawny lub lekarz",
+      "Opiekun prawny dziecka"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 260,
+    "q": "Komunikacja z dzieckiem w opiece paliatywnej powinna być:",
+    "a": [
+      "Techniczna i bez szczegółów",
+      "Dostosowana do wieku i rozwoju dziecka",
+      "Przekazywana wyłącznie przez rodziców"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 261,
+    "q": "Skala FLACC służy do:",
+    "a": [
+      "Oceny stanu świadomości",
+      "Oceny bólu u niemowląt i małych dzieci",
+      "Oceny komfortu oddychania"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 262,
+    "q": "W opiece paliatywnej nad dziećmi najważniejszą zasadą etyczną jest:",
+    "a": [
+      "Poufność",
+      "Autonomia pacjenta",
+      "Dobro dziecka (zasada beneficjencji)"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 263,
+    "q": "Rodzina dziecka w hospicjum powinna:",
+    "a": [
+      "Ograniczać kontakt z personelem medycznym",
+      "Być aktywnym uczestnikiem opieki i decyzji",
+      "Pozostawać bierna dla uniknięcia konfliktów"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 264,
+    "q": "Wspieranie rodzeństwa dziecka chorego terminalnie polega m.in. na:",
+    "a": [
+      "Utrzymaniu dystansu emocjonalnego",
+      "Zapewnieniu rozmowy i obecności",
+      "Rezygnacji z kontaktów z dzieckiem chorym"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 265,
+    "q": "Przykładem choroby kwalifikującej do pediatrycznej opieki paliatywnej jest:",
+    "a": [
+      "Ostra infekcja górnych dróg oddechowych",
+      "Zespół Downa bez wad",
+      "SMA typu 1 (rdzeniowy zanik mięśni)"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 266,
+    "q": "Dziecko pyta pielęgniarkę: „Czy umrę jak ciocia?” Pielęgniarka powinna:",
+    "a": [
+      "Odwrócić temat",
+      "Powiedzieć: „Nie myśl o tym teraz”",
+      "Odpowiedzieć zgodnie z wiekiem i sytuacją"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 267,
+    "q": "Jedną z form wsparcia duchowego dzieci jest:",
+    "a": [
+      "Bajkoterapia",
+      "Antybiotykoterapia",
+      "Ograniczenie wizyt rodziny"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 268,
+    "q": "W opiece perinatalnej pielęgniarka może:",
+    "a": [
+      "Tylko asystować przy porodzie",
+      "Towarzyszyć rodzinie i pomóc się pożegnać z dzieckiem",
+      "Udzielać zgody na zabiegi medyczne"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 269,
+    "q": "Opieka wytchnieniowa dla rodzin dzieci przewlekle chorych to:",
+    "a": [
+      "Zmniejszenie dawki leków",
+      "Tymczasowe przejęcie opieki przez personel medyczny",
+      "Ograniczenie kontaktów społecznych"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 270,
+    "q": "Rodzina dziecka może otrzymać pomoc:",
+    "a": [
+      "Wyłącznie po śmierci dziecka",
+      "Już od momentu diagnozy choroby zagrażającej życiu",
+      "Tylko jeśli dziecko przebywa w hospicjum"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 271,
+    "q": "W hospicjach dziecięcych stosuje się:",
+    "a": [
+      "Leki przeciwbólowe, także opioidowe",
+      "Wyłącznie leczenie alternatywne",
+      "Leki psychotropowe jako podstawę leczenia"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 272,
+    "q": "Pożegnanie zmarłego dziecka może obejmować:",
+    "a": [
+      "Automatyczne zabranie ciała przez zakład pogrzebowy",
+      "Czas na obecność, modlitwę, zdjęcia, symboliczne gesty",
+      "Natychmiastowe opuszczenie sali przez rodzinę"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 273,
+    "q": "W przypadku braku zgody rodziców na opiekę paliatywną:",
+    "a": [
+      "Pielęgniarka może zdecydować o jej wdrożeniu",
+      "Należy prowadzić rozmowy informacyjne z zespołem medycznym",
+      "Rodzice są usuwani z procesu leczenia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 274,
+    "q": "W pracy w opiece paliatywnej dzieci pielęgniarka powinna zadbać o:",
+    "a": [
+      "Tylko potrzeby dziecka",
+      "Dziecko, rodzinę i własne zdrowie psychiczne",
+      "Formalności administracyjne i przekazanie obowiązków"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 275,
+    "q": "Początkowa dawka morfiny doustnej o przedłużonym uwalnianiu u osoby dorosłej, nieleczonej wcześniej opioidami, wynosi:",
+    "a": [
+      "10–20 mg co 12 godzin",
+      "60 mg co 4 godziny",
+      "100 mg co 24 godziny"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 276,
+    "q": "Morfina podskórna stosowana doraźnie (np. na duszność lub ból) najczęściej wynosi:",
+    "a": [
+      "1 mg",
+      "2,5–5 mg",
+      "10–15 mg"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 277,
+    "q": "Przelicznik między morfiną doustną a podskórną wynosi:",
+    "a": [
+      "1:1",
+      "2:1",
+      "3:1"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 278,
+    "q": "Doraźna dawka morfiny zwykle stanowi:",
+    "a": [
+      "5% dawki dobowej",
+      "10–15% dawki dobowej",
+      "25% dawki dobowej"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 279,
+    "q": "Początkowa dawka tramadolu doustnie to:",
+    "a": [
+      "50 mg raz dziennie",
+      "50–100 mg co 6–8 godzin",
+      "200 mg co 4 godziny"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 280,
+    "q": "Maksymalna dawka dobowa tramadolu to:",
+    "a": [
+      "300 mg",
+      "400 mg",
+      "600 mg"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 281,
+    "q": "Buprenorfina w plastrze (np. Transtec) najczęściej stosowana w opiece paliatywnej dostępna jest w dawce:",
+    "a": [
+      "20 mcg/h",
+      "5 mcg/h",
+      "35 mcg/h"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 282,
+    "q": "Częstotliwość wymiany plastra buprenorfiny 35 mcg/h wynosi:",
+    "a": [
+      "Co 7 dni",
+      "Co 3 dni",
+      "Co 24 godziny"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 283,
+    "q": "Morfina w roztworze doustnym (Morphini sulfas) stosowana najczęściej w Polsce zawiera:",
+    "a": [
+      "1 mg/ml",
+      "10 mg/ml",
+      "30 mg/ml"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 284,
+    "q": "Początkowa dawka oksykodonu o przedłużonym działaniu u dorosłego pacjenta to:",
+    "a": [
+      "5–10 mg co 12 godzin",
+      "20 mg co 4 godziny",
+      "40 mg co 24 godziny"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 285,
+    "q": "Doraźna dawka oksykodonu IR (szybko działającego) to:",
+    "a": [
+      "2 mg niezależnie od dawki podstawowej",
+      "25% dawki podstawowej",
+      "1/6 dobowej dawki całkowitej"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 286,
+    "q": "Maksymalna dobowa dawka oksykodonu (kontrolowana forma) zwykle nie przekracza:",
+    "a": [
+      "120 mg",
+      "240 mg",
+      "400 mg"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 287,
+    "q": "Fentanyl w aerozolu donosowym (np. Instanyl) stosuje się:",
+    "a": [
+      "Zamiast morfiny",
+      "Doraźnie na ból przebijający u pacjentów już leczonych opioidami",
+      "Na początku leczenia opioidami"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 288,
+    "q": "Jeśli pacjent otrzymuje morfinę SR 30 mg co 12 godzin, jego dawka doraźna IR powinna wynosić:",
+    "a": [
+      "2 mg",
+      "5–10 mg",
+      "20 mg"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 289,
+    "q": "W przypadku pacjenta w wieku podeszłym leczenie opioidem należy rozpocząć:",
+    "a": [
+      "Od dawki standardowej",
+      "Od połowy dawki standardowej",
+      "Od podwójnej dawki, by przełamać tolerancję"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 290,
+    "q": "Oksykodon w porównaniu z morfiną ma siłę działania ocenianą w stosunku:",
+    "a": [
+      "1:2",
+      "1:1,5",
+      "2:1"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 291,
+    "q": "Pacjent przyjmuje 60 mg morfiny doustnie na dobę. Jaka będzie przybliżona równoważna dawka oksykodonu doustnego?",
+    "a": [
+      "20 mg",
+      "40 mg",
+      "60 mg"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 292,
+    "q": "Częstość podawania morfiny IR (szybkodziałającej) doustnie to:",
+    "a": [
+      "Co 12 godzin",
+      "Co 4 godziny",
+      "Co 24 godziny"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 293,
+    "q": "W przypadku bólu przebijającego u pacjenta na morfinie, lek doraźny należy podać:",
+    "a": [
+      "Jak najszybciej, zgodnie z wyliczoną dawką doraźną",
+      "Dopiero po konsultacji lekarskiej",
+      "Po każdej dawce leku podstawowego"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 294,
+    "q": "Kiedy stosuje się rotację opioidową?",
+    "a": [
+      "Tylko w sytuacji zakończenia terapii",
+      "Gdy pojawiają się działania niepożądane lub nieskuteczność",
+      "Zawsze co 7 dni"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 295,
+    "q": "Który objaw jest typowy dla zespołu ręka-stopa?",
+    "a": [
+      "Rumień i ból dłoni oraz stóp",
+      "Wysypka w pachwinach",
+      "Opuchlizna twarzy"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 296,
+    "q": "Po ilu dniach od rozpoczęcia chemioterapii najczęściej pojawia się mukositis?",
+    "a": [
+      "3–10 dni",
+      "10–20 dni",
+      "Natychmiast po podaniu leku"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 297,
+    "q": "Jakie postępowanie pielęgniarskie jest właściwe przy gorączce i neutropenii?",
+    "a": [
+      "Izolacja, pomiar temperatury, pilne zgłoszenie lekarzowi",
+      "Podanie paracetamolu i obserwacja",
+      "Zalecenie wypoczynku w domu"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 298,
+    "q": "Który objaw jest typowy dla immunologicznego zapalenia jelit?",
+    "a": [
+      "Biegunka z bólem brzucha po 2–6 tygodniach terapii",
+      "Zaparcie i wzdęcia natychmiast po leczeniu",
+      "Brak stolca przez 3 dni"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 299,
+    "q": "W leczeniu chemobrain najważniejsze jest:",
+    "a": [
+      "Wspieranie aktywności poznawczej i edukacja",
+      "Farmakoterapia sterydowa",
+      "Zwiększenie dawki leków przeciwwymiotnych"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 300,
+    "q": "Wysypka trądzikopodobna jest najczęściej powikłaniem:",
+    "a": [
+      "Immunoterapii",
+      "Chemioterapii",
+      "Radioterapii"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 301,
+    "q": "Co należy monitorować u pacjenta z podejrzeniem zapalenia tarczycy po immunoterapii?",
+    "a": [
+      "TSH i FT4",
+      "AST i ALT",
+      "LDH i CK"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 302,
+    "q": "Biegunka po radioterapii jamy brzusznej występuje najczęściej:",
+    "a": [
+      "2–4 tygodnie po rozpoczęciu leczenia",
+      "Bezpośrednio po zabiegu",
+      "Rok po zakończeniu terapii"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 303,
+    "q": "Który objaw jest charakterystyczny dla pneumonitis?",
+    "a": [
+      "Duszność, suchy kaszel, spadek saturacji",
+      "Obrzęk kończyn dolnych",
+      "Twardy stolec"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 304,
+    "q": "Najczęstsze działanie niepożądane radioterapii skóry to:",
+    "a": [
+      "Rumień i złuszczanie",
+      "Pokrzywka",
+      "Obrzęk naczynioruchowy"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 305,
+    "q": "Jak długo po immunoterapii może wystąpić zapalenie przysadki?",
+    "a": [
+      "4–10 tygodni",
+      "1–2 dni",
+      "Rok po zakończeniu terapii"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 306,
+    "q": "Co należy zrobić przy mukositis?",
+    "a": [
+      "Zalecić łagodne płukanki i papkowatą dietę",
+      "Zastosować pastę wybielającą",
+      "Zlecić szczotkowanie ostrą szczoteczką"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 307,
+    "q": "Jakie badanie pozwala rozpoznać uszkodzenie wątroby po immunoterapii?",
+    "a": [
+      "ALT, AST, bilirubina",
+      "TSH, FT4",
+      "CRP, OB"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 308,
+    "q": "Który objaw wymaga natychmiastowej reakcji pielęgniarskiej?",
+    "a": [
+      "Gorączka z neutropenią",
+      "Wypadanie włosów",
+      "Uczucie suchości w ustach"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 309,
+    "q": "Objawem odwodnienia u pacjenta z biegunką jest:",
+    "a": [
+      "Suchość błon śluzowych i spadek ciśnienia",
+      "Zwiększony apetyt",
+      "Gorączka powyżej 40°C"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 310,
+    "q": "Jakie działanie zmniejsza ryzyko powikłań po immunoterapii?",
+    "a": [
+      "Wczesne rozpoznanie objawów i regularne badania kontrolne",
+      "Zwiększenie dawki leków",
+      "Dieta wysokobiałkowa"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 311,
+    "q": "Najczęstszy objaw zapalenia skóry po radioterapii to:",
+    "a": [
+      "Suchość i rumień w naświetlanym obszarze",
+      "Obrzęk twarzy",
+      "Trądzik różowaty"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 312,
+    "q": "Jakie działanie pielęgniarki jest kluczowe u pacjenta z zapaleniem płuc po immunoterapii?",
+    "a": [
+      "Ocena duszności i saturacji, zgłoszenie lekarzowi",
+      "Podanie glukozy",
+      "Zalecenie odpoczynku bez konsultacji"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 313,
+    "q": "Dlaczego pacjent leczony onkologicznie może być narażony na zakrzepicę?",
+    "a": [
+      "Bo nowotwór i leczenie aktywują układ krzepnięcia",
+      "Z powodu wzrostu ciśnienia",
+      "Z powodu obniżonego cholesterolu"
+    ],
+    "correct": 0
+  }
+];
+
+
+let order = [];
+let pos = 0;
+let score = 0;
+let answered = false;
+let alreadyCounted = new Set();
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function updatePct() {
+  const pct = questions.length ? Math.round((score / questions.length) * 100) : 0;
+  document.getElementById("pct").innerText = pct + "%";
+}
+
+function init() {
+  order = shuffle([...Array(questions.length).keys()]);
+  pos = 0;
+  score = 0;
+  answered = false;
+  alreadyCounted = new Set();
+  document.getElementById("qtotal").innerText = questions.length;
+  document.getElementById("score").innerText = score;
+  updatePct();
+  loadCurrent();
+}
+
+function currentQuestion() {
+  return questions[order[pos]];
+}
+
+function loadCurrent() {
+  answered = false;
+  const q = currentQuestion();
+  document.getElementById("qnum").innerText = pos + 1;
+  document.getElementById("question").innerText = q.num + ". " + q.q;
+
+  const answersDiv = document.getElementById("answers");
+  answersDiv.innerHTML = "";
+
+  q.a.forEach((text, index) => {
+    const btn = document.createElement("button");
+    btn.className = "answer";
+    btn.innerText = String.fromCharCode(65 + index) + ". " + text;
+    btn.onclick = () => answer(index);
+    answersDiv.appendChild(btn);
+  });
+
+  const feedback = document.getElementById("feedback");
+  feedback.style.display = "none";
+  feedback.innerHTML = "";
+}
+
+function reveal(correctIdx, chosenIdx = null) {
+  const q = currentQuestion();
+  const buttons = document.querySelectorAll("#answers .answer");
+  buttons.forEach((b, idx) => {
+    b.disabled = true;
+    if (idx === correctIdx) b.classList.add("correct");
+  });
+  if (chosenIdx !== null && chosenIdx !== correctIdx && buttons[chosenIdx]) {
+    buttons[chosenIdx].classList.add("wrong");
+  }
+
+  const label = String.fromCharCode(65 + correctIdx);
+  const feedback = document.getElementById("feedback");
+  feedback.style.display = "block";
+  feedback.innerHTML = "<strong>Poprawna odpowiedź:</strong> " + label + ". " + q.a[correctIdx];
+}
+
+function answer(chosenIdx) {
+  if (answered) return;
+  answered = true;
+
+  const q = currentQuestion();
+  const correctIdx = q.correct;
+  const globalIdx = order[pos];
+
+  if (chosenIdx === correctIdx && !alreadyCounted.has(globalIdx)) {
+    score += 1;
+    alreadyCounted.add(globalIdx);
+    document.getElementById("score").innerText = score;
+    updatePct();
+  }
+
+  reveal(correctIdx, chosenIdx);
+}
+
+function showCorrect() {
+  if (answered) return;
+  answered = true;
+  reveal(currentQuestion().correct, null);
+}
+
+function nextQuestion() {
+  if (pos < order.length - 1) {
+    pos += 1;
+    loadCurrent();
+  } else {
+    const pct = questions.length ? Math.round((score / questions.length) * 100) : 0;
+    alert(`Koniec. Wynik: ${score}/${questions.length} (${pct}%)`);
+  }
+}
+
+function prevQuestion() {
+  if (pos > 0) {
+    pos -= 1;
+    loadCurrent();
+  }
+}
+
+function resetQuiz() {
+  init();
+}
+
+document.addEventListener("keydown", (e) => {
+  const buttons = document.querySelectorAll("#answers .answer");
+  if (e.key === "Enter") {
+    nextQuestion();
+    return;
+  }
+  if (e.code === "Space") {
+    e.preventDefault();
+    showCorrect();
+    return;
+  }
+  const n = parseInt(e.key, 10);
+  if (!isNaN(n) && n >= 1 && n <= buttons.length) {
+    buttons[n - 1].click();
+  }
+});
+
+init();
+</script>
+</body>
+</html>
